@@ -79,6 +79,19 @@ bitflags! {
         ///
         /// - `*`: Safe
         const SmartArcRounding = 1 << 8;
+        /// Remove commands where all command args are effectively zero, when an earlier command
+        /// of their segment draws something. Unlike [`Options::RemoveNoopCommands`], this keeps
+        /// the dot of a segment that draws nothing else, and the commands before the first that
+        /// draws, which set the direction of the cap at the start in some renderers.
+        ///
+        /// - `fill`: Safe
+        /// - `fill-rule: "evenodd"`: Safe
+        /// - `fill-rule: "nonzero"`: Safe
+        /// - `stroke` + `stroke-linecap`: Safe
+        /// - `marker-start`: Safe
+        /// - `marker-mid`: Unsafe
+        /// - `marker-end`: Unsafe
+        const RemoveNoopCommandsAfterDrawing = 1 << 9;
 
         /// A set of flags that should be excluded when `stroke` is present
         const UnsafeStroke = Self::CloseSegments.union(Self::UniteSegments).union(Self::RemoveCloseLine).bits();
@@ -87,9 +100,9 @@ bitflags! {
         /// A set of flags that should be excluded when `marker-start` is present
         const UnsafeMarkerStart = Self::UnsafeMarker.bits();
         /// A set of flags that should be excluded when `marker-mid` is present
-        const UnsafeMarkerMid = Self::UnsafeMarker.union(Self::CloseSegments).union(Self::JoinNodes).union(Self::RemoveCloseLine).bits();
+        const UnsafeMarkerMid = Self::UnsafeMarker.union(Self::CloseSegments).union(Self::JoinNodes).union(Self::RemoveCloseLine).union(Self::RemoveNoopCommandsAfterDrawing).bits();
         /// A set of flags that should be excluded when `marker-end` is present
-        const UnsafeMarkerEnd = Self::UnsafeMarker.union(Self::CloseSegments).union(Self::RemoveCloseLine).bits();
+        const UnsafeMarkerEnd = Self::UnsafeMarker.union(Self::CloseSegments).union(Self::RemoveCloseLine).union(Self::RemoveNoopCommandsAfterDrawing).bits();
         /// A set of flags that should be excluded when `stroke` + `stroke-linecap` is present
         const UnsafeStrokeLinecap = Self::RemoveNoopCommands.bits();
     }

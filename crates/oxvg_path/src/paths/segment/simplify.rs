@@ -27,7 +27,9 @@ impl Path {
             );
         }
         if options.contains(Options::RemoveNoopCommands) {
-            self.remove_noop_commands(tolerance_squared);
+            self.remove_noop_commands(tolerance_squared, false);
+        } else if options.contains(Options::RemoveNoopCommandsAfterDrawing) {
+            self.remove_noop_commands(tolerance_squared, true);
         }
         if options.contains(Options::JoinNodes) {
             self.join_nodes(tolerance, tolerance_squared);
@@ -198,9 +200,12 @@ impl Path {
         }
     }
 
-    fn remove_noop_commands(&mut self, tolerance_squared: ToleranceSquared) {
+    /// Removes commands where all args are effectively zero; with `after_drawing`, only those
+    /// after a command of their segment that draws something.
+    fn remove_noop_commands(&mut self, tolerance_squared: ToleranceSquared, after_drawing: bool) {
         for segment in &mut self.0 {
             let mut start = segment.start;
+            let mut removable = !after_drawing;
             segment.data.retain(|command| {
                 let is_zero = match command {
                     Data::LineTo(p) => p.distance_squared(start) < *tolerance_squared,
@@ -215,10 +220,13 @@ impl Path {
                     }
                 };
                 start = command.end_point();
-                !is_zero
+                let keep = !is_zero || !removable;
+                removable |= !is_zero;
+                keep
             });
         }
-        if let Some(segment) = self.0.last_mut()
+        if !after_drawing
+            && let Some(segment) = self.0.last_mut()
             && segment.closed
         {
             segment.data.pop_if(|command| match command {

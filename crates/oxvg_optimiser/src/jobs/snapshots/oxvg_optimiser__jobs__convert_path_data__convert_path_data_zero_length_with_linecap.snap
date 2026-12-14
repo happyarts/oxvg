@@ -1,0 +1,19 @@
+---
+source: crates/oxvg_optimiser/src/jobs/convert_path_data.rs
+expression: "test_config(r#\"{ \"convertPathData\": {} }\"#,\nSome(r#\"<svg xmlns=\"http://www.w3.org/2000/svg\">\n    <g stroke=\"black\" stroke-linecap=\"round\">\n        <!-- remove zero-length lines after a command that draws something -->\n        <path d=\"M0 0Q5 0 5 5L5 5\"/>\n        <path d=\"M0 0A5 5 0 0 1 5 5L5 5\"/>\n        <path d=\"M0 0Q5 0 5 5L5 5Q9 0 9 9Z\"/>\n        <!-- keep them before, where they set the direction of the cap -->\n        <path d=\"M0 0L0 0Q5 0 5 5\"/>\n        <!-- keep them where they're all their segment draws -->\n        <path d=\"M0 0Q5 0 5 5M10 10L10 10\"/>\n        <!-- keep them where they move a marker -->\n        <path d=\"M0 0Q5 0 5 5L5 5\" marker-mid=\"url(#a)\"/>\n        <path d=\"M0 0Q5 0 5 5L5 5\" marker-end=\"url(#a)\"/>\n    </g>\n</svg>\"#),)?"
+---
+<svg xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#000" stroke-linecap="round">
+        <!-- remove zero-length lines after a command that draws something -->
+        <path d="M0 0q5 0 5 5"/>
+        <path d="M0 0a5 5 0 0 1 5 5"/>
+        <path d="M0 0q5 0 5 5 4-5 4 4Z"/>
+        <!-- keep them before, where they set the direction of the cap -->
+        <path d="M0 0v0q5 0 5 5"/>
+        <!-- keep them where they're all their segment draws -->
+        <path d="M0 0q5 0 5 5M10 10Z"/>
+        <!-- keep them where they move a marker -->
+        <path d="M0 0q5 0 5 5v0" marker-mid="url(#a)"/>
+        <path d="M0 0q5 0 5 5v0" marker-end="url(#a)"/>
+    </g>
+</svg>

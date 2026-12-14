@@ -151,6 +151,10 @@ impl From<&ConvertPathData> for optimize::Options {
         output.set(Options::JoinNodes, val.join_nodes);
         output.set(Options::RemoveEmptySegments, val.remove_empty_segments);
         output.set(Options::RemoveNoopCommands, val.remove_zero_segments);
+        output.set(
+            Options::RemoveNoopCommandsAfterDrawing,
+            val.remove_zero_segments,
+        );
         output.set(Options::RemoveCloseLine, val.remove_close_line);
         output.set(Options::StraightCurves, val.straight_curves);
         output.set(Options::ArcCurves, val.arc_curves);
@@ -620,6 +624,34 @@ fn convert_path_data_selector_list() -> anyhow::Result<()> {
     <!-- keep zero-length segments when a selector list makes their caps round -->
     <style>.a, path { stroke-linecap: round }</style>
     <path d="M10 10 l0 0" stroke="black" stroke-width="10"/>
+</svg>"#
+        ),
+    )?);
+
+    Ok(())
+}
+
+#[test]
+fn convert_path_data_zero_length_with_linecap() -> anyhow::Result<()> {
+    use crate::test_config;
+
+    insta::assert_snapshot!(test_config(
+        r#"{ "convertPathData": {} }"#,
+        Some(
+            r#"<svg xmlns="http://www.w3.org/2000/svg">
+    <g stroke="black" stroke-linecap="round">
+        <!-- remove zero-length lines after a command that draws something -->
+        <path d="M0 0Q5 0 5 5L5 5"/>
+        <path d="M0 0A5 5 0 0 1 5 5L5 5"/>
+        <path d="M0 0Q5 0 5 5L5 5Q9 0 9 9Z"/>
+        <!-- keep them before, where they set the direction of the cap -->
+        <path d="M0 0L0 0Q5 0 5 5"/>
+        <!-- keep them where they're all their segment draws -->
+        <path d="M0 0Q5 0 5 5M10 10L10 10"/>
+        <!-- keep them where they move a marker -->
+        <path d="M0 0Q5 0 5 5L5 5" marker-mid="url(#a)"/>
+        <path d="M0 0Q5 0 5 5L5 5" marker-end="url(#a)"/>
+    </g>
 </svg>"#
         ),
     )?);
