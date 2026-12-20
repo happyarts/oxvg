@@ -231,7 +231,7 @@ impl Segment {
 
 impl Path {
     /// Returns the segment path from a parsed svg path.
-    pub fn from_svg(value: &crate::Path, _tolerance: &Tolerance) -> Self {
+    pub fn from_svg(value: &crate::Path) -> Self {
         let mut result = Path(vec![]);
         let mut iterator = value.0.iter().peekable();
         let mut start = match iterator.next() {
@@ -764,7 +764,7 @@ mod test {
         let source = "M5,5 L5,15 L15,15 L15,5 L5,5";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance);
+        let path = Path::from_svg(&path);
 
         assert_eq!(
             path,
@@ -791,9 +791,7 @@ mod test {
         let tolerance = Tolerance::default();
         let write = |source: &str| {
             let path = crate::Path::parse_string(source).unwrap();
-            Path::from_svg(&path, &tolerance)
-                .to_svg(&tolerance, true)
-                .to_string()
+            Path::from_svg(&path).to_svg(&tolerance, true).to_string()
         };
         for (source, expected) in [
             ("M0 0L8 10L8 10Q0-2 10 7", "m0 0 8 10v0Q0-2 10 7"),
@@ -815,7 +813,7 @@ mod test {
         let source = "M2 2l4 4M6 6L10 2";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance);
+        let path = Path::from_svg(&path);
 
         assert_eq!(
             path,
@@ -844,7 +842,7 @@ mod test {
         let source = "M5,5 L5,15 L15,15 L15,5 L5,5 M20,20 L25,25 M30,30 L35,30 L35,35 Z";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance);
+        let path = Path::from_svg(&path);
 
         assert_eq!(
             path.0.iter().map(Segment::closed).collect::<Vec<_>>(),
@@ -865,7 +863,7 @@ mod test {
         let source = "M2 2h4M8 8z";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance);
+        let path = Path::from_svg(&path);
 
         assert_eq!(
             path.0.iter().map(Segment::closed).collect::<Vec<_>>(),
@@ -882,7 +880,7 @@ mod test {
         let source = "M4 4v4zz";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance);
+        let path = Path::from_svg(&path);
 
         assert_eq!(
             path.0.iter().map(Segment::closed).collect::<Vec<_>>(),
@@ -926,8 +924,7 @@ mod test {
             ("M5 5", vec![Point::splat(5.0)], vec![false]),
         ] {
             let path = crate::Path::parse_string(source).unwrap();
-            let tolerance = Tolerance::default();
-            let path = Path::from_svg(&path, &tolerance);
+            let path = Path::from_svg(&path);
 
             assert_eq!(
                 path.0.iter().map(|s| *s.start()).collect::<Vec<_>>(),
@@ -947,7 +944,7 @@ mod test {
         let source = "m10 90c20 0 15-80 40-80s20 80 40 80";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance);
+        let path = Path::from_svg(&path);
         let path = path.to_svg(&tolerance, true);
         assert_eq!(
             path.to_string().as_str(),
@@ -971,7 +968,7 @@ mod test {
         ] {
             let path = crate::Path::parse_string(source).unwrap();
             let tolerance = Tolerance::default();
-            let mut path = Path::from_svg(&path, &tolerance);
+            let mut path = Path::from_svg(&path);
             path.simplify(Options::RemoveEmptySegments, &tolerance);
             let path = path.to_svg(&tolerance, true);
             assert_eq!(path.to_string(), expected, "{source}");
@@ -980,7 +977,7 @@ mod test {
         let source = "M100 100h10M111 101M120 120h1";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance).to_svg(&tolerance, true);
+        let path = Path::from_svg(&path).to_svg(&tolerance, true);
         assert_eq!(path.to_string(), "M100 100h10m1 1m9 19h1");
     }
 
@@ -1004,12 +1001,12 @@ mod test {
             write!(source, "M{x} .0004{shape}").unwrap();
         }
         let path = crate::Path::parse_string(&source).unwrap();
-        let mut path = Path::from_svg(&path, &tolerance);
+        let mut path = Path::from_svg(&path);
         path.simplify(Options::RemoveEmptySegments, &tolerance);
         let written = path.to_svg(&tolerance, true);
         assert!(written.to_string().contains('m'), "{written}");
 
-        let mut read = Path::from_svg(&written, &tolerance);
+        let mut read = Path::from_svg(&written);
         read.simplify(Options::RemoveEmptySegments, &tolerance);
         assert_eq!(read.0.len(), path.0.len());
         for (before, after) in path.0.iter().zip(&read.0) {
@@ -1034,7 +1031,7 @@ mod test {
         let source = "M.1 0h.2a5 5 0 1 1 .0001 0";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance).to_svg(&tolerance, true);
+        let path = Path::from_svg(&path).to_svg(&tolerance, true);
         assert_eq!(path.to_string(), "M.1 0h.2a5 5 0 1 1 .001 0");
     }
 
@@ -1044,7 +1041,7 @@ mod test {
         let source = "M.44377 .9913L.38192 .50025a.10205 .10128 0 0 1-.0004.00023";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance).to_svg(&tolerance, true);
+        let path = Path::from_svg(&path).to_svg(&tolerance, true);
         assert!(!path.to_string().contains("a0 0"), "{path}");
     }
 
@@ -1053,7 +1050,7 @@ mod test {
         let source = "M10 50Q25 25 40 50t30 0 30 0 30 0 30 0 30 0";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance);
+        let path = Path::from_svg(&path);
         let path = path.to_svg(&tolerance, true);
         assert_eq!(
             path.to_string().as_str(),
@@ -1069,7 +1066,7 @@ mod test {
         let source = "M0 0S-6-6-6-10.5C-6-13.5-5-16.5-3-19.5";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance);
+        let path = Path::from_svg(&path);
         let path = path.to_svg(&tolerance, true);
         assert_eq!(path.to_string().as_str(), "M0 0s-6-6-6-10.5q0-4.5 3-9");
     }
@@ -1082,7 +1079,7 @@ mod test {
         let source = "M0 0Q10 10 20 0C30-10 45-5 50 0";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance);
+        let path = Path::from_svg(&path);
         let path = path.to_svg(&tolerance, true);
         assert_eq!(path.to_string().as_str(), "M0 0q10 10 20 0c10-10 25-5 30 0");
     }
@@ -1092,9 +1089,7 @@ mod test {
         let tolerance = Tolerance::default();
         let write = |source: &str| {
             let path = crate::Path::parse_string(source).unwrap();
-            Path::from_svg(&path, &tolerance)
-                .to_svg(&tolerance, true)
-                .to_string()
+            Path::from_svg(&path).to_svg(&tolerance, true).to_string()
         };
         let once = write(source);
         let twice = write(&once);
@@ -1133,7 +1128,7 @@ mod test {
         let source = "M6 10A6 4 10 1 0 14 10";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let path = Path::from_svg(&path, &tolerance);
+        let path = Path::from_svg(&path);
         let path = path.to_svg(&tolerance, true);
         assert_eq!(path.to_string().as_str(), "M6 10a6 4 10 1 0 8 0");
     }
@@ -1169,7 +1164,7 @@ mod test {
         let source = "M0 0L0 0c2.761 0 5 2.239 5 5";
         let path = crate::Path::parse_string(source).unwrap();
         let tolerance = Tolerance::default();
-        let mut path = Path::from_svg(&path, &tolerance);
+        let mut path = Path::from_svg(&path);
         path.simplify(Options::all(), &tolerance);
         let path = path.to_svg(&tolerance, true);
         assert_eq!(path.to_string().as_str(), "M0 0a5 5 0 0 1 5 5");
